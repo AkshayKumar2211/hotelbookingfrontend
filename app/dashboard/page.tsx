@@ -2,138 +2,323 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { jwtDecode } from "jwt-decode";
 import { axiosInstance } from "@/lib/axios";
 
-interface DecodedToken {
+interface Hotel {
+  _id: string;
+  name: string;
+  location: string;
+  description: string;
+  pricePerNight: number;
+  totalRooms: number;
+  availableRooms: number;
+  images: string[];
+}
+
+interface User {
+  _id: string;
+  name: string;
+  email: string;
   role: string;
 }
 
-export default function AdminDashboard() {
-  const [hotels, setHotels] = useState<any[]>([]);
-  const [stats, setStats] = useState({
-    totalHotels: 0,
-    totalUsers: 0,
-  });
+interface Blog {
+  _id: string;
+  title: string;
+  author: string;
+  content: string;
+  isPublished: boolean;
+}
 
+export default function AdminDashboard() {
   const router = useRouter();
 
+  const [currentSection, setCurrentSection] = useState<
+    "hotels" | "users" | "blogs"
+  >("hotels");
+
+  const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [blogs, setBlogs] = useState<Blog[]>([]);
+  const [loggedInUser, setLoggedInUser] = useState<{ name: string; role: string } | null>(null);
+
+  const BASE_URL = "http://localhost:3000";
+
+  // Load logged-in user
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      router.push("/login");
-      return;
+    if (typeof window !== "undefined") {
+      const userData = localStorage.getItem("user");
+if (userData) {
+  try {
+    setLoggedInUser(JSON.parse(userData));
+  } catch {
+    console.error("Invalid user data in localStorage");
+    localStorage.removeItem("user");
+    router.push("/login");
+  }
+}
+      else router.push("/login");
     }
-
-    const decoded: DecodedToken = jwtDecode(token);
-
-    if (decoded.role !== "SUPER_ADMIN") {
-      router.push("/");
-      return;
-    }
-
-    fetchData();
   }, []);
 
-  const fetchData = async () => {
-    const hotelRes = await axiosInstance.get("/hotel");
-    const userRes = await axiosInstance.get("/user");
+  // Fetch data only if SUPER_ADMIN
+  useEffect(() => {
+    if (loggedInUser?.role === "SUPER_ADMIN") {
+      fetchHotels();
+      fetchBlogs();
+    }
+  }, [loggedInUser]);
 
-    console.log("hotels",hotelRes);
+  useEffect(() => {
+    if (loggedInUser?.role === "SUPER_ADMIN" && currentSection === "users") {
+      fetchUsers();
+    }
+  }, [currentSection, loggedInUser]);
 
-
-    setHotels(hotelRes.data);
-
-    setStats({
-      totalHotels: hotelRes.data.length,
-      totalUsers: userRes.data.length,
-    });
+  const fetchHotels = async () => {
+    try {
+      const res = await axiosInstance.get("/hotel");
+      setHotels(res.data);
+    } catch (error) {
+      console.error("Failed to fetch hotels", error);
+    }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure?")) return;
-
-    await axiosInstance.delete(`/hotel/${id}`);
-    setHotels((prev) => prev.filter((h) => h._id !== id));
-
-    setStats((prev) => ({
-      ...prev,
-      totalHotels: prev.totalHotels - 1,
-    }));
+  const fetchUsers = async () => {
+    try {
+      const res = await axiosInstance.get("/user");
+      setUsers(res.data);
+    } catch (error) {
+      console.error("Failed to fetch users", error);
+    }
   };
 
+  const fetchBlogs = async () => {
+    try {
+      const res = await axiosInstance.get("/blog");
+      setBlogs(res.data);
+    } catch (error) {
+      console.error("Failed to fetch blogs", error);
+    }
+  };
+
+  const handleDeleteHotel = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this hotel?")) return;
+    try {
+      await axiosInstance.delete(`/hotel/${id}`);
+      setHotels((prev) => prev.filter((h) => h._id !== id));
+    } catch {
+      alert("Failed to delete hotel");
+    }
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this user?")) return;
+    try {
+      await axiosInstance.delete(`/user/${id}`);
+      setUsers((prev) => prev.filter((u) => u._id !== id));
+    } catch {
+      alert("Failed to delete user");
+    }
+  };
+
+  const handleDeleteBlog = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this blog?")) return;
+    try {
+      await axiosInstance.delete(`/blog/${id}`);
+      setBlogs((prev) => prev.filter((b) => b._id !== id));
+    } catch {
+      alert("Failed to delete blog");
+    }
+  };
+
+  // Greeting based on time
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good Morning";
+    if (hour < 16) return "Good Afternoon";
+    if (hour < 20) return "Good Evening";
+    return "Good Night";
+  };
+
+  // Show greeting for non-SUPER_ADMIN users
+  if (!loggedInUser) return null;
+
+  if (loggedInUser.role !== "SUPER_ADMIN") {
+    return (
+      <div className="bg-white min-h-screen flex items-center justify-center p-10">
+        <h2 className="text-3xl font-semibold text-gray-700 text-center">
+          {getGreeting()}, {loggedInUser.name} ({loggedInUser.role.replaceAll("_", " ")})
+        </h2>
+      </div>
+    );
+  }
+
+  // SUPER_ADMIN dashboard
   return (
-    <div className="min-h-screen bg-gray-100 p-10">
-      <h1 className="text-3xl font-bold mb-8 text-gray-800">
-        Admin Dashboard
-      </h1>
+    <div className="bg-white min-h-screen p-10">
+      <h1 className="text-3xl font-bold mb-6">Admin Dashboard</h1>
 
-      {/* ===== STATS SECTION ===== */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-        <div className="bg-white p-6 rounded-2xl shadow-md border-l-4 border-blue-500">
-          <h2 className="text-gray-500 text-sm">Total Hotels</h2>
-          <p className="text-3xl font-bold text-blue-600">
-            {stats.totalHotels}
-          </p>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow-md border-l-4 border-purple-500">
-          <h2 className="text-gray-500 text-sm">Total Users</h2>
-          <p className="text-3xl font-bold text-purple-600">
-            {stats.totalUsers}
-          </p>
-        </div>
+      {/* Section Buttons */}
+      <div className="flex gap-4 mb-8">
+        <button
+          onClick={() => setCurrentSection("hotels")}
+          className={`px-4 py-2 rounded ${
+            currentSection === "hotels"
+              ? "bg-[#2F5D50] text-white"
+              : "bg-gray-200 text-gray-700"
+          }`}
+        >
+          Manage Hotels
+        </button>
+        <button
+          onClick={() => setCurrentSection("users")}
+          className={`px-4 py-2 rounded ${
+            currentSection === "users"
+              ? "bg-[#2F5D50] text-white"
+              : "bg-gray-200 text-gray-700"
+          }`}
+        >
+          Manage Users
+        </button>
+        <button
+          onClick={() => setCurrentSection("blogs")}
+          className={`px-4 py-2 rounded ${
+            currentSection === "blogs"
+              ? "bg-[#2F5D50] text-white"
+              : "bg-gray-200 text-gray-700"
+          }`}
+        >
+          Manage Blogs
+        </button>
       </div>
 
-      {/* ===== CREATE BUTTON ===== */}
-      <Link
-        href="/dashboard/create"
-        className="bg-indigo-600 text-white px-6 py-2 rounded-lg shadow hover:bg-indigo-700 transition"
-      >
-        + Create Hotel
-      </Link>
-
-            <Link
-        href="/dashboard/blogs"
-        className="bg-green-600 text-white px-4 py-2 rounded"
-      >
-        + Manage Blogs
-      </Link>
-
-      {/* ===== HOTEL LIST ===== */}
-      <div className="mt-8 space-y-4">
-        {hotels.map((hotel) => (
-          <div
-            key={hotel._id}
-            className="bg-white p-5 flex justify-between items-center rounded-2xl shadow-md"
+      {/* HOTELS SECTION */}
+      {currentSection === "hotels" && (
+        <>
+          <button
+            onClick={() => router.push("/dashboard/create")}
+            className="bg-green-600 text-white px-4 py-2 rounded mb-6"
           >
-            <div>
-              <h2 className="text-xl font-semibold text-gray-800">
-                {hotel.name}
-              </h2>
-              <p className="text-gray-500">{hotel.location}</p>
-            </div>
+            + Create Hotel
+          </button>
 
-            <div className="space-x-3">
-              <Link
-                href={`/dashboard/edit/${hotel._id}`}
-                className="bg-yellow-500 px-4 py-2 text-white rounded-lg hover:opacity-80 transition"
-              >
-                Edit
-              </Link>
+          <div className="grid md:grid-cols-3 sm:grid-cols-2 gap-6">
+            {hotels.map((hotel) => {
+              const imageUrl =
+                hotel.images && hotel.images.length > 0
+                  ? `${BASE_URL}/${hotel.images[0]}`
+                  : "/no-image.jpg";
 
-              <button
-                onClick={() => handleDelete(hotel._id)}
-                className="bg-red-600 px-4 py-2 text-white rounded-lg hover:opacity-80 transition"
-              >
-                Delete
-              </button>
-            </div>
+              return (
+                <div
+                  key={hotel._id}
+                  className="bg-gray-50 rounded-2xl shadow-sm p-4 flex flex-col"
+                >
+                  <img
+                    src={imageUrl}
+                    alt={hotel.name}
+                    className="h-40 w-full object-cover rounded-lg mb-3"
+                  />
+                  <h2 className="text-lg font-semibold">{hotel.name}</h2>
+                  <p className="text-gray-500">{hotel.location}</p>
+                  <p className="text-sm mb-2">
+                    🏨 Available: {hotel.availableRooms} | Total: {hotel.totalRooms}
+                  </p>
+                  <div className="mt-auto flex gap-2">
+                    <button
+                      onClick={() =>
+                        router.push(`/dashboard/edit/${hotel._id}`)
+                      }
+                      className="bg-yellow-500 px-3 py-1 text-white rounded"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteHotel(hotel._id)}
+                      className="bg-red-600 px-3 py-1 text-white rounded"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        ))}
-      </div>
+        </>
+      )}
+
+      {/* USERS SECTION */}
+      {currentSection === "users" && (
+        <div className="grid md:grid-cols-3 sm:grid-cols-2 gap-6">
+          {users.map((user) => (
+            <div
+              key={user._id}
+              className="bg-gray-50 rounded-2xl shadow-sm p-4 flex flex-col"
+            >
+              <h2 className="text-lg font-semibold">{user.name}</h2>
+              <p className="text-gray-500">{user.email}</p>
+              <p className="text-sm mb-2">Role: {user.role}</p>
+              <div className="mt-auto flex gap-2">
+                <button
+                  onClick={() => handleDeleteUser(user._id)}
+                  className="bg-red-600 px-3 py-1 text-white rounded"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* BLOGS SECTION */}
+      {currentSection === "blogs" && (
+        <>
+          <button
+            onClick={() => router.push("/dashboard/blogs/create")}
+            className="bg-green-600 text-white px-4 py-2 rounded mb-6"
+          >
+            + Create Blog
+          </button>
+
+          <div className="grid md:grid-cols-3 sm:grid-cols-2 gap-6">
+            {blogs.map((blog) => (
+              <div
+                key={blog._id}
+                className="bg-gray-50 rounded-2xl shadow-sm p-4 flex flex-col"
+              >
+                <h2 className="text-lg font-semibold">{blog.title}</h2>
+                <p className="text-gray-500 mb-2">Author: {blog.author}</p>
+                <p className="text-sm line-clamp-3 mb-3">{blog.content}</p>
+                <div className="mt-auto flex gap-2">
+                  <button
+                    onClick={() => router.push(`/blogs/${blog._id}`)}
+                    className="bg-blue-500 px-3 py-1 text-white rounded"
+                  >
+                    Read More
+                  </button>
+                  <button
+                    onClick={() => handleDeleteBlog(blog._id)}
+                    className="bg-red-600 px-3 py-1 text-white rounded"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Empty state */}
+      {(currentSection === "hotels" && hotels.length === 0) ||
+      (currentSection === "users" && users.length === 0) ||
+      (currentSection === "blogs" && blogs.length === 0) ? (
+        <p className="text-center text-gray-400 mt-10">
+          No {currentSection} found.
+        </p>
+      ) : null}
     </div>
   );
 }

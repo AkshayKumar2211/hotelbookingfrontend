@@ -23,6 +23,7 @@ export default function LoginPage() {
       const res = await axiosInstance.post("/auth/login", form);
 
       localStorage.setItem("token", res.data.token);
+     localStorage.setItem("user", JSON.stringify(res.data.user));
 
       router.push("/dashboard");
     } catch (error: any) {

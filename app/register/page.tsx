@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const router = useRouter();
 
   const [form, setForm] = useState({
+    name: "",
     email: "",
     password: "",
     role: Role.USER,
@@ -48,14 +49,27 @@ export default function RegisterPage() {
 
   return (
     <div className="bg-[#F7F9F8] min-h-screen flex items-center justify-center px-6">
-      
       <div className="bg-white shadow-md rounded-2xl p-10 w-full max-w-md">
-        
         <h1 className="text-3xl font-bold text-[#2F5D50] mb-8 text-center">
           Create Account
         </h1>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+
+          {/* Name */}
+          <div>
+            <label className="block mb-2 text-sm font-medium text-gray-600">
+              Name
+            </label>
+            <input
+              name="name"
+              type="text"
+              required
+              placeholder="Enter your name"
+              onChange={handleChange}
+              className="w-full border text-black border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+            />
+          </div>
 
           {/* Email */}
           <div>
@@ -68,7 +82,7 @@ export default function RegisterPage() {
               required
               placeholder="Enter your email"
               onChange={handleChange}
-              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+              className="w-full border text-black border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
             />
           </div>
 
@@ -83,7 +97,7 @@ export default function RegisterPage() {
               required
               placeholder="Enter your password"
               onChange={handleChange}
-              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+              className="w-full border text-black border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
             />
           </div>
 
@@ -96,7 +110,7 @@ export default function RegisterPage() {
               name="role"
               value={form.role}
               onChange={handleChange}
-              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+              className="w-full border text-black border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
             >
               {Object.values(Role).map((role) => (
                 <option key={role} value={role}>
@@ -114,7 +128,6 @@ export default function RegisterPage() {
           >
             {loading ? "Registering..." : "Register"}
           </button>
-
         </form>
 
         {/* Footer */}
@@ -127,7 +140,6 @@ export default function RegisterPage() {
             Login
           </span>
         </p>
-
       </div>
     </div>
   );
