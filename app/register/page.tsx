@@ -13,7 +13,6 @@ export enum Role {
   USER = "USER",
 }
 
-
 export default function RegisterPage() {
   const router = useRouter();
 
@@ -38,7 +37,7 @@ export default function RegisterPage() {
     try {
       await axiosInstance.post("/auth/register", form);
 
-      alert("Registration successful ");
+      alert("Registration successful 🎉");
       router.push("/login");
     } catch (error: any) {
       alert(error.response?.data?.message || "Registration failed");
@@ -47,55 +46,89 @@ export default function RegisterPage() {
     }
   };
 
- return (
-  <div className="flex h-screen justify-center items-center bg-gray-900">
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 w-96 bg-white text-black p-8 rounded-2xl shadow-xl"
-    >
-      <h2 className="text-2xl font-bold text-center text-gray-800">
-        Register
-      </h2>
+  return (
+    <div className="bg-[#F7F9F8] min-h-screen flex items-center justify-center px-6">
+      
+      <div className="bg-white shadow-md rounded-2xl p-10 w-full max-w-md">
+        
+        <h1 className="text-3xl font-bold text-[#2F5D50] mb-8 text-center">
+          Create Account
+        </h1>
 
-      <input
-        name="email"
-        type="email"
-        placeholder="Email"
-        required
-        onChange={handleChange}
-        className="border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
-      />
+        <form onSubmit={handleSubmit} className="space-y-6">
 
-      <input
-        name="password"
-        type="password"
-        placeholder="Password"
-        required
-        onChange={handleChange}
-        className="border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
-      />
+          {/* Email */}
+          <div>
+            <label className="block mb-2 text-sm font-medium text-gray-600">
+              Email Address
+            </label>
+            <input
+              name="email"
+              type="email"
+              required
+              placeholder="Enter your email"
+              onChange={handleChange}
+              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+            />
+          </div>
 
-      <select
-        name="role"
-        value={form.role}
-        onChange={handleChange}
-        className="border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
-      >
-        {Object.values(Role).map((role) => (
-          <option key={role} value={role}>
-            {role.replaceAll("_", " ")}
-          </option>
-        ))}
-      </select>
+          {/* Password */}
+          <div>
+            <label className="block mb-2 text-sm font-medium text-gray-600">
+              Password
+            </label>
+            <input
+              name="password"
+              type="password"
+              required
+              placeholder="Enter your password"
+              onChange={handleChange}
+              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+            />
+          </div>
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="bg-black text-white py-2 rounded-md hover:opacity-80 transition"
-      >
-        {loading ? "Registering..." : "Register"}
-      </button>
-    </form>
-  </div>
-);
+          {/* Role Dropdown */}
+          <div>
+            <label className="block mb-2 text-sm font-medium text-gray-600">
+              Select Role
+            </label>
+            <select
+              name="role"
+              value={form.role}
+              onChange={handleChange}
+              className="w-full border border-gray-200 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F5D50]"
+            >
+              {Object.values(Role).map((role) => (
+                <option key={role} value={role}>
+                  {role.replaceAll("_", " ")}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#2F5D50] text-white py-3 rounded-xl hover:bg-[#244A40] transition duration-300 shadow-sm disabled:opacity-70"
+          >
+            {loading ? "Registering..." : "Register"}
+          </button>
+
+        </form>
+
+        {/* Footer */}
+        <p className="text-center text-sm text-gray-500 mt-6">
+          Already have an account?{" "}
+          <span
+            onClick={() => router.push("/login")}
+            className="text-[#2F5D50] font-medium cursor-pointer hover:underline"
+          >
+            Login
+          </span>
+        </p>
+
+      </div>
+    </div>
+  );
 }
